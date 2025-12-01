@@ -1,5 +1,5 @@
 // src/api.js
-const API_BASE = 'http://localhost:3000';
+const API_BASE = 'http://localhost:3002';
 
 export async function fetchBooks(avail) {
   const url = avail === undefined
@@ -7,6 +7,12 @@ export async function fetchBooks(avail) {
     : `${API_BASE}/books?avail=${avail}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error('Failed to fetch books');
+  return res.json();
+}
+
+export async function fetchBook(id) {
+  const res = await fetch(`${API_BASE}/books/${id}`);
+  if (!res.ok) throw new Error('Failed to fetch book');
   return res.json();
 }
 

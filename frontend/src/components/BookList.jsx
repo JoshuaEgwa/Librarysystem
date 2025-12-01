@@ -1,22 +1,18 @@
 // src/components/BookList.jsx
 
 import React, { useEffect, useState } from 'react';
-import { fetchBooks, checkoutBook, checkinBook } from '../api';
+import { fetchBooks } from '../api';
 
-function BookList() {
-  const [filter, setFilter] = useState('all'); // all | available | checkedout
+function BookList({ onSelectBook, selectedBook, booksRefresh }) {
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function loadBooks(currentFilter = filter) {
+  async function loadBooks() {
     try {
       setLoading(true);
       setError('');
-      let avail;
-      if (currentFilter === 'available') avail = true;
-      if (currentFilter === 'checkedout') avail = false;
-      const data = await fetchBooks(avail);
+      const data = await fetchBooks();
       setBooks(data);
     } catch (err) {
       setError(err.message || 'Error loading books');
@@ -27,102 +23,37 @@ function BookList() {
 
   useEffect(() => {
     loadBooks();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter]);
+  }, [booksRefresh]);
 
-  async function handleCheckout(book) {
-    const who = prompt('Checked out by:');
-    if (!who) return;
-    const due = prompt('Due date (e.g. 2025-12-31):');
+  // Fetch full info for a book id and pass it as select
+  async function handleSelectBook(meta) {
     try {
-      await checkoutBook(book.id, who, due || null);
-      loadBooks();
+      const res = await fetch(`http://localhost:3002/books/${meta.id}`);
+      if (!res.ok) throw new Error('Details not found.');
+      const data = await res.json();
+      onSelectBook && onSelectBook(data);
     } catch (err) {
-      alert(err.message);
-    }
-  }
-
-  async function handleCheckin(book) {
-    try {
-      await checkinBook(book.id);
-      loadBooks();
-    } catch (err) {
-      alert(err.message);
+      onSelectBook && onSelectBook({ ...meta, error: err.message });
     }
   }
 
   return (
-    <div>
-      <h1>Library Books</h1>
-
-      <div style={{ marginBottom: '1rem' }}>
-        <button
-          onClick={() => setFilter('all')}
-          disabled={filter === 'all'}
-        >
-          All
-        </button>
-        <button
-          onClick={() => setFilter('available')}
-          disabled={filter === 'available'}
-        >
-          Available
-        </button>
-        <button
-          onClick={() => setFilter('checkedout')}
-          disabled={filter === 'checkedout'}
-        >
-          Checked Out
-        </button>
-      </div>
-
+    <nav className="booklist-sidebar">
+      <h2>Books</h2>
       {loading && <p>Loading…</p>}
       {error && <p style={{ color: 'red' }}>{error}</p>}
-
-      {!loading && books.length === 0 && <p>No books found.</p>}
-
-      <table border="1" cellPadding="6">
-        <thead>
-          <tr>
-            <th>Title</th>
-            <th>Author</th>
-            <th>Publisher</th>
-            <th>ISBN</th>
-            <th>Status</th>
-            <th>Checked out by</th>
-            <th>Due date</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {books.map(b => {
-            const isAvailable = b.avail === true;
-            return (
-              <tr key={b.id}>
-                <td>{b.title}</td>
-                <td>{b.author}</td>
-                <td>{b.publisher}</td>
-                <td>{b.isbn}</td>
-                <td>{isAvailable ? 'Available' : 'Checked out'}</td>
-                <td>{b.who || '-'}</td>
-                <td>{b.due || '-'}</td>
-                <td>
-                  {isAvailable ? (
-                    <button onClick={() => handleCheckout(b)}>
-                      Check out
-                    </button>
-                  ) : (
-                    <button onClick={() => handleCheckin(b)}>
-                      Check in
-                    </button>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+      <ul className="book-list-ul">
+        {books.map(b => (
+          <li
+            key={b.id}
+            className={selectedBook && selectedBook.id === b.id ? 'selected' : ''}
+            onClick={() => handleSelectBook(b)}
+          >
+            {b.title}
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 

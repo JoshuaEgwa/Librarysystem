@@ -1,8 +1,10 @@
 const express = require('express');
 const { MongoClient } = require('mongodb');
+require('dotenv').config();
+
 
 const app = express();
-const PORT = 3000;
+const PORT = 3002;
 
 app.use(express.json());
 
@@ -31,7 +33,7 @@ async function initDb() {
   await client.connect();
   console.log('Connected to MongoDB Atlas from Express');
 
-  const database = client.db('MongoDbas');
+  const database = client.db('librarysys');
   libraryCollection = database.collection('Library');
 }
 
