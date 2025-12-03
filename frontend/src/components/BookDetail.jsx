@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { checkoutBook, checkinBook, fetchBook } from '../api';
 
+
 function BookDetail({ book, onChange, onDelete }) {
   // ----- All hooks at top -----
   const [actionPending, setActionPending] = useState(false);
@@ -15,14 +16,23 @@ function BookDetail({ book, onChange, onDelete }) {
   if (book && book.error) {
     return <div className="book-detail-pane"><h2>Error</h2><p>{book.error}</p></div>;
   }
-
-  async function reloadBook() {
-    if (!book?.id) return;
+  
+  const refreshBook = async () => {
     try {
-      const latest = await fetchBook(book.id);
-      onChange && onChange(latest);
-    } catch {}
-  }
+      const updated = await fetchBook(book.id); // calls GET /books/:id on your Express API [file:1][file:2]
+      onChange(updated); // parent updates selectedBook
+    } catch (err) {
+      setError('Failed to refresh book');
+    }
+  };
+
+  // async function reloadBook() {
+  //   if (!book?.id) return;
+  //   try {
+  //     const latest = await fetchBook(book.id);
+  //     onChange && onChange(latest);
+  //   } catch {}
+  // }
 
   async function handleCheckout() {
     const who = prompt('Checked out by:');
@@ -31,7 +41,7 @@ function BookDetail({ book, onChange, onDelete }) {
     setActionPending(true); setError('');
     try {
       await checkoutBook(book.id, who, due || null);
-      await reloadBook();
+      await refreshBook();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -43,7 +53,7 @@ function BookDetail({ book, onChange, onDelete }) {
     setActionPending(true); setError('');
     try {
       await checkinBook(book.id);
-      await reloadBook();
+      await refreshBook();
     } catch (err) {
       setError(err.message);
     } finally {
